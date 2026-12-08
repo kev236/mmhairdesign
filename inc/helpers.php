@@ -69,7 +69,7 @@ function page_url(string $lang): string
 /** Link for the language switcher. */
 function lang_url(string $lang): string
 {
-    if (is_preview()) return $lang === DEFAULT_LANG ? '/' : '/' . $lang;
+    if (is_preview()) return $lang === START_LANG ? '/' : '/' . $lang;
     return '?lang=' . $lang;
 }
 
@@ -114,7 +114,7 @@ function set_setting(string $key, string $value): void
 function current_lang(): string
 {
     static $lang = null;
-    if (is_preview()) return $GLOBALS['PREVIEW_LANG'] ?? DEFAULT_LANG;
+    if (is_preview()) return $GLOBALS['PREVIEW_LANG'] ?? START_LANG;
     if ($lang) return $lang;
 
     $q = $_GET['lang'] ?? null;
@@ -128,11 +128,7 @@ function current_lang(): string
     $c = $_COOKIE['lang'] ?? null;
     if ($c && isset(LANGS[$c])) return $lang = $c;
 
-    foreach (explode(',', $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '') as $part) {
-        $code = strtolower(substr(trim($part), 0, 2));
-        if (isset(LANGS[$code])) return $lang = $code;
-    }
-    return $lang = DEFAULT_LANG;
+    return $lang = START_LANG;
 }
 
 function texts_for(string $lang): array

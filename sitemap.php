@@ -18,7 +18,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     <loc><?= e(page_url($code)) ?></loc>
     <lastmod><?= $lastmod ?></lastmod>
     <changefreq>weekly</changefreq>
-    <priority><?= $code === DEFAULT_LANG ? '1.0' : '0.8' ?></priority>
+    <priority><?= $code === START_LANG ? '1.0' : '0.8' ?></priority>
 <?php foreach (LANGS as $alt => $__): ?>
     <xhtml:link rel="alternate" hreflang="<?= $alt ?>" href="<?= e(page_url($alt)) ?>"/>
 <?php endforeach; ?>

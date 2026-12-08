@@ -8,9 +8,9 @@
 <meta name="description" content="Luxury hair styling, colouring and treatments at MM hair design in Oosterhout. Personal approach, natural products. Book easily by phone, WhatsApp or email.">
 <meta name="theme-color" content="#111111">
 <meta name="robots" content="noindex"><link rel="canonical" href="https://mmhairdesign.nl/?lang=en">
+<link rel="alternate" hreflang="pl" href="https://mmhairdesign.nl/?lang=pl">
 <link rel="alternate" hreflang="nl" href="https://mmhairdesign.nl/?lang=nl">
 <link rel="alternate" hreflang="en" href="https://mmhairdesign.nl/?lang=en">
-<link rel="alternate" hreflang="pl" href="https://mmhairdesign.nl/?lang=pl">
 <link rel="alternate" hreflang="x-default" href="https://mmhairdesign.nl/">
 
 <!-- Link preview (WhatsApp, Facebook, Instagram, LinkedIn, iMessage…) -->
@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&amp;family=Raleway:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="https://mmhairdesign.nl/uploads/img_69b977d63a6117.52959983.jpg"><link rel="stylesheet" href="assets/css/site.css?v=1796748704">
+<link rel="preload" as="image" href="https://mmhairdesign.nl/uploads/img_69b977d63a6117.52959983.jpg"><link rel="stylesheet" href="assets/css/site.css?v=1796751057">
 <style>:root{--gold:#c6a45a}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"HairSalon","name":"MM hair design","url":"https://mmhairdesign.nl/","telephone":"+31 6 29608467","email":"info@MMhairdesign.com","address":{"@type":"PostalAddress","addressLocality":"Oosterhout","addressCountry":"NL"},"sameAs":["https://www.facebook.com/share/18McXih9Ut/","https://www.instagram.com/mullermlocek"],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":"Tuesday","opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Wednesday","opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Thursday","opens":"09:00","closes":"20:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Friday","opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"09:00","closes":"16:00"}],"image":"https://mmhairdesign.nl/uploads/img_69b977d63a6117.52959983.jpg"}</script>
 </head>
@@ -49,11 +49,11 @@
       <span class="brand-mark">MM</span><span class="brand-word">hair design</span>
     </a>
     <div class="nav-right">
-      <div class="langs">
-                  <a href="/" hreflang="nl" lang="nl" >NL</a>
-                  <a href="/en" hreflang="en" lang="en" aria-current="true">EN</a>
-                  <a href="/pl" hreflang="pl" lang="pl" >PL</a>
-              </div>
+      <nav class="langs" aria-label="Language / Taal / Język">
+                  <a href="/" hreflang="pl" lang="pl" title="Polski" >PL</a>
+                  <a href="/nl" hreflang="nl" lang="nl" title="Nederlands" >NL</a>
+                  <a href="/en" hreflang="en" lang="en" title="English" aria-current="true">EN</a>
+              </nav>
       <a class="btn btn-gold btn-small" href="#book">Book appointment</a>
       <button class="menu-toggle" aria-expanded="false" aria-controls="mobile-menu">
         <span></span><span></span><span class="sr">Open menu</span>
@@ -62,9 +62,9 @@
   </div>
   <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
     <a href="#services">Services</a><a href="#portfolio">Portfolio</a><a href="#about">About</a><a href="#contact">Contact</a>    <div class="langs">
-              <a href="/" hreflang="nl" >NL</a>
+              <a href="/" hreflang="pl" >PL</a>
+              <a href="/nl" hreflang="nl" >NL</a>
               <a href="/en" hreflang="en" aria-current="true">EN</a>
-              <a href="/pl" hreflang="pl" >PL</a>
           </div>
     <div class="mm-actions">
       <a class="btn btn-gold" href="https://wa.me/31629608467" target="_blank" rel="noopener">WhatsApp</a>      <a class="btn btn-line" href="tel:+31629608467">Call me</a>    </div>
@@ -88,7 +88,7 @@
       <a class="btn btn-line" href="#portfolio">View my work</a>
     </div>
     <div class="hero-chips h-in" style="--d:5">
-      <p class="open-badge on-dark is-open" data-open-badge><span class="dot" aria-hidden="true"></span><span class="txt">Open now · until 18:00</span></p>      <span>Personal approach</span><span>Natural products</span><span>By appointment only</span>    </div>
+      <p class="open-badge on-dark" data-open-badge><span class="dot" aria-hidden="true"></span><span class="txt">Closed · opens tomorrow at 09:00</span></p>      <span>Personal approach</span><span>Natural products</span><span>By appointment only</span>    </div>
   </div>
 </section>
 
@@ -456,7 +456,7 @@
             <p class="address">Oosterhout<br><a class="small" href="https://www.google.com/maps/dir/?api=1&amp;destination=Oosterhout%2C%20Nederland" target="_blank" rel="noopener">Get directions →</a></p>
       
       <h3 class="hours-title">Opening hours</h3>
-      <p class="open-badge  is-open" data-open-badge><span class="dot" aria-hidden="true"></span><span class="txt">Open now · until 18:00</span></p>      <table class="hours">
+      <p class="open-badge " data-open-badge><span class="dot" aria-hidden="true"></span><span class="txt">Closed · opens tomorrow at 09:00</span></p>      <table class="hours">
                 <tr data-day="1">
           <th>Monday</th>
           <td>Closed</td>

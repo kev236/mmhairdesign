@@ -136,11 +136,11 @@ $nav = [['#services', t('nav_services')], ['#portfolio', t('nav_gallery')], ['#a
       <span class="brand-mark">MM</span><span class="brand-word">hair design</span>
     </a>
     <div class="nav-right">
-      <div class="langs">
+      <nav class="langs" aria-label="Language / Taal / Język">
         <?php foreach (LANGS as $code => $label): ?>
-          <a href="<?= e(lang_url($code)) ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" <?= $code === $lang ? 'aria-current="true"' : '' ?>><?= $label ?></a>
+          <a href="<?= e(lang_url($code)) ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" title="<?= ['pl' => 'Polski', 'nl' => 'Nederlands', 'en' => 'English'][$code] ?>" <?= $code === $lang ? 'aria-current="true"' : '' ?>><?= $label ?></a>
         <?php endforeach; ?>
-      </div>
+      </nav>
       <a class="btn btn-gold btn-small" href="#book"><?= e(t('btn_book')) ?></a>
       <button class="menu-toggle" aria-expanded="false" aria-controls="mobile-menu">
         <span></span><span></span><span class="sr"><?= e(t('menu_open')) ?></span>

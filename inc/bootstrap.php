@@ -11,8 +11,9 @@ define('UPLOAD_DIR', ROOT . '/uploads');
 define('UPLOAD_URL', 'uploads');
 
 /** Languages the site is available in (code => label). First one is the default. */
-const LANGS = ['nl' => 'NL', 'en' => 'EN', 'pl' => 'PL'];
-const DEFAULT_LANG = 'nl';
+const LANGS = ['pl' => 'PL', 'nl' => 'NL', 'en' => 'EN'];
+const DEFAULT_LANG = 'nl';   // fallback language for texts + admin
+const START_LANG = 'pl';     // language the website opens in (until the visitor picks another)
 
 $cfgFile = ROOT . '/config.php';
 $CONFIG = ($GLOBALS['CONFIG_OVERRIDE'] ?? []) + (is_file($cfgFile) ? require $cfgFile : []);

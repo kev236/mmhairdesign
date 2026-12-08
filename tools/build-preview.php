@@ -13,7 +13,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $out  = $root . '/preview';
 $tmp  = $root . '/.tmp';
-$langs = ['nl' => 'index.html', 'en' => 'en.html', 'pl' => 'pl.html'];
+$langs = ['pl' => 'index.html', 'nl' => 'nl.html', 'en' => 'en.html'];   // opens in Polish
 
 if (($argv[1] ?? '') === '--render') {
     // Child process: render one language to stdout

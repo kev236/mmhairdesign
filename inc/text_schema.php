@@ -30,7 +30,7 @@ return [
     'hero_title'    => ['Hero (top of page)', 'Main title (each line on a new line; the last line is shown in gold)', 'area',
         "Jouw haar.\nJouw verhaal.\nMijn vak.",
         "Your hair.\nYour story.\nMy craft.",
-        "Twoje włosy.\nTwoja historia.\nMoja pasja."],
+        "Twoje włosy.\nMoja pasja."],
     'hero_subtitle' => ['Hero (top of page)', 'Subtitle', 'area',
         'Professionele haarbehandelingen afgestemd op jouw persoonlijkheid.',
         'Professional hair services tailored to your personality.',
