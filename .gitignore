@@ -1,0 +1,14 @@
+# Private data – never in Git (the repository is public)
+data/*
+!data/.htaccess
+config.php
+
+# Photos live on the hosting, not in Git
+uploads/*
+!uploads/.htaccess
+!uploads/index.html
+
+# Local tooling
+/node_modules
+/.tmp
+.DS_Store
