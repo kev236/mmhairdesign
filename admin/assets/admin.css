@@ -270,13 +270,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 @media (max-width: 860px) {
   body.admin { display: block; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   .m-top { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 30; background: var(--side); color: #fff; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
-  .m-top .side-brand { padding: 0; margin-right: auto; font-size: .95rem; }
+  .m-top .side-brand { padding: 0; margin-right: auto; font-size: .95rem; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
   .m-top .side-brand b { font-size: 1.3rem; }
   .m-link { color: #e9dccd; text-decoration: none; font-size: .88rem; padding: 0 10px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 8px; }
   .side { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40; width: auto; height: auto; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.08); }
   .side > .side-brand, .side-foot { display: none; }
   .side-nav { flex-direction: row; gap: 0; }
-  .side-nav a { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 7px 2px 6px; font-size: .7rem; font-weight: 600; border-radius: 10px; }
+  .side-nav a { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 7px 2px 6px; font-size: .75rem; font-weight: 600; border-radius: 10px; }
   .side-nav a.desk-only { display: none; }
   .side-nav svg { width: 22px; height: 22px; }
   .l-long { display: none; }
@@ -314,6 +314,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   .handle { padding: 10px 8px; font-size: 1.3rem; }
   input[type=file] { width: 100%; min-height: 46px; padding: 10px; border: 1px dashed var(--line-2); border-radius: 8px; background: #fdfbf8; font-size: 16px; }
   .x { width: 44px; height: 44px; }
+  .pills a { min-height: 44px; display: inline-flex; align-items: center; }
+  small.muted, .small { font-size: .82rem; }
   .lang-tag { font-size: .74rem; top: 13px; }
   .i18n-grid input, .i18n-grid textarea { padding-left: 46px !important; }
 }
