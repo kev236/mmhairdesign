@@ -3,45 +3,14 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "functions": {
-    "api/index.php": {
-      "runtime": "vercel-php@0.7.4",
-      "maxDuration": 30,
-      "excludeFiles": "{preview/**,tools/**,.tmp/**,README.md}"
-    }
-  },
-  "routes": [
-    {
-      "src": "/(.*)",
-      "headers": {
-        "X-Robots-Tag": "noindex",
-        "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "strict-origin-when-cross-origin"
-      },
-      "continue": true
-    },
-    {
-      "src": "/assets/(.*)",
-      "headers": {
-        "Cache-Control": "public, max-age=86400"
-      },
-      "continue": true
-    },
-    {
-      "src": "/(inc|data|tools|preview|api|uploads)(/.*)?",
-      "status": 404,
-      "dest": "/api/index.php?__path=/404"
-    },
-    {
-      "src": "/(.*\\.php)",
-      "dest": "/api/index.php?__path=/$1"
-    },
-    {
-      "handle": "filesystem"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/api/index.php?__path=/$1"
-    }
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+    ] },
+    { "source": "/assets/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=604800" } ] }
   ]
 }

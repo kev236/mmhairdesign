@@ -1,53 +1,11 @@
-# MM hair design – Apache settings (works on Strato shared hosting)
-DirectoryIndex index.php
-
-# Never serve internal folders / files
-RedirectMatch 404 ^/(data|inc|tools|preview)(/|$)
-<FilesMatch "^(config\.php|config\.sample\.php|README\.md|vercel\.json|.*\.sqlite.*|setup-code\.txt)$">
-  Require all denied
-</FilesMatch>
-
-<IfModule mod_headers.c>
-  Header always set X-Content-Type-Options "nosniff"
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+# Only used on classic hosting (Strato/Apache). Vercel uses vercel.json.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # /nl → nl.html, /en → en.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.+?)/?$ $1.html [L]
 </IfModule>
-
-<IfModule mod_mime.c>
-  AddType application/manifest+json .webmanifest
-  AddType font/woff2 .woff2
-  AddType font/woff  .woff
-  AddType font/ttf   .ttf
-  AddType font/otf   .otf
-</IfModule>
-
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 1 month"
-  ExpiresByType image/png  "access plus 1 month"
-  ExpiresByType image/webp "access plus 1 month"
-  ExpiresByType image/svg+xml "access plus 1 month"
-  ExpiresByType font/woff2 "access plus 1 year"
-  ExpiresByType font/woff  "access plus 1 year"
-  ExpiresByType font/ttf   "access plus 1 year"
-  ExpiresByType font/otf   "access plus 1 year"
-  ExpiresByType text/css   "access plus 1 year"
-  ExpiresByType application/javascript "access plus 1 year"
-</IfModule>
-
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json application/xml image/svg+xml font/ttf font/otf
-</IfModule>
-
-# ------------------------------------------------------------------
-# Once SSL is active in your Strato account, remove the # in front of
-# the 6 lines below. This sends every visitor to https://mmhairdesign.nl
-# (with padlock, without www).
-# ------------------------------------------------------------------
-# RewriteEngine On
-# RewriteCond %{HTTPS} !=on
-# RewriteCond %{HTTP:X-Forwarded-Proto} !https
-# RewriteRule ^ https://mmhairdesign.nl%{REQUEST_URI} [L,R=301]
-# RewriteCond %{HTTP_HOST} ^www\. [NC]
-# RewriteRule ^ https://mmhairdesign.nl%{REQUEST_URI} [L,R=301]

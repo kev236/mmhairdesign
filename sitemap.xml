@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://mmhairdesign.nl/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://mmhairdesign.nl/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://mmhairdesign.nl/nl"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mmhairdesign.nl/en"/>
+  </url>
+  <url>
+    <loc>https://mmhairdesign.nl/nl</loc>
+    <lastmod>2026-12-09</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://mmhairdesign.nl/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://mmhairdesign.nl/nl"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mmhairdesign.nl/en"/>
+  </url>
+  <url>
+    <loc>https://mmhairdesign.nl/en</loc>
+    <lastmod>2026-12-09</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://mmhairdesign.nl/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://mmhairdesign.nl/nl"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mmhairdesign.nl/en"/>
+  </url>
+</urlset>

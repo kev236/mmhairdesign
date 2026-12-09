@@ -1,7 +1,4 @@
 User-agent: *
-Disallow: /admin/
-Disallow: /data/
-Disallow: /inc/
-Disallow: /track.php
+Allow: /
 
-Sitemap: https://mmhairdesign.nl/sitemap.php
+Sitemap: https://mmhairdesign.nl/sitemap.xml
