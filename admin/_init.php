@@ -23,11 +23,21 @@ function admin_user(): ?array
     return $u = ($st->fetch() ?: null);
 }
 
+/** Image address for admin pages (which live one folder down). */
+function admin_media(?string $path): string
+{
+    $u = media_url($path);
+    return ($u === '' || preg_match('~^https?://~i', $u)) ? $u : '../' . $u;
+}
+
 function require_login(): array
 {
     $u = admin_user();
     if (!$u) redirect('login.php');
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        if (setting('last_change') !== date('Y-m-d')) set_setting('last_change', date('Y-m-d'));
+    }
     return $u;
 }
 
@@ -80,6 +90,9 @@ function admin_header(string $title, string $active = ''): void
 </aside>
 <?php endif; ?>
 <main class="content">
+  <?php if (ON_VERCEL && db_url() === ''): ?>
+    <div class="flash flash-error" role="alert"><b>No database connected – changes will be lost.</b> In Vercel, open this project → Storage → add <b>Neon (Postgres)</b> and connect it, then redeploy.</div>
+  <?php endif; ?>
   <?php foreach (flashes() as [$type, $msg]): ?>
     <div class="flash flash-<?= e($type) ?>" role="status"><?= e($msg) ?></div>
   <?php endforeach; ?>

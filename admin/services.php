@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cols = implode(', ', array_keys($data));
             $ph = implode(', ', array_map(fn($k) => ":$k", array_keys($data)));
             db()->prepare("INSERT INTO categories($cols) VALUES($ph)")->execute($data);
-            $id = (int)db()->lastInsertId();
+            $id = db_last_id(db(), 'categories');
         }
         flash('Category saved.');
         redirect('services.php#cat-' . $id);

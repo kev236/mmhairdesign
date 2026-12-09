@@ -54,12 +54,30 @@ You need FileZilla and your Strato **SFTP login** (Strato account → your hosti
 | **Opening hours** | Weekly hours + holidays; live "Open now / Closed" badge on the site |
 | **Settings** | Contact details, announcement bar, accent colour, photos, link-preview photo, login, backup |
 
-## Updating the Vercel preview
+## Running on Vercel (website + admin)
 
-```
-php tools/build-preview.php
-git add preview && git commit -m "Update preview" && git push
-```
+The same code runs on Vercel. `vercel.json` sends every page through `api/index.php`
+(PHP runtime `vercel-php`); CSS, JS and images are served directly.
+
+Vercel keeps no files between requests, so it needs two storage add-ons, connected in the
+Vercel dashboard (project → **Storage**):
+
+| What | Add | Sets |
+|---|---|---|
+| Texts, prices, hours, reviews, logins | **Neon** (Postgres) | `DATABASE_URL` |
+| Uploaded photos | **Blob** (public), with *read-write token* ticked | `BLOB_READ_WRITE_TOKEN` |
+
+And one environment variable (project → Settings → Environment Variables):
+
+- `ADMIN_SETUP_CODE` – a code you make up (8+ characters). Needed once to create the admin
+  login at `/admin/`. Each code works only once; set a new one (and redeploy) to reset a forgotten login.
+
+Optional: `SITE_URL` (e.g. `https://mmhairdesign.nl`) once the real domain points to Vercel.
+
+After adding these, **redeploy**. The database fills itself with the content on the first visit.
+Photos from the old website keep loading from mmhairdesign.nl until they are replaced.
+
+Without Postgres the site falls back to SQLite in `data/` (classic hosting / local testing).
 
 ## Files
 

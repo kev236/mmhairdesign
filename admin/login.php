@@ -2,10 +2,11 @@
 /**
  * Admin login.
  *
- * Creating the first account, or resetting a forgotten login, requires the code in data/setup-code.txt.
- * Only someone with access to the hosting (FTP) can create that file, so a stranger who finds
- * /admin before you can't take over the website. The file is deleted automatically after use.
- * (The file is never stored in Git – see .gitignore.)
+ * Creating the first account, or resetting a forgotten login, requires a setup code:
+ *  - Vercel: the environment variable ADMIN_SETUP_CODE (each code works once; set a new one to reset again)
+ *  - classic hosting: the file data/setup-code.txt (deleted automatically after use)
+ * Only someone with access to the hosting can set it, so a stranger who finds /admin first
+ * can't take over the website. The code is never stored in Git.
  */
 require __DIR__ . '/_init.php';
 
@@ -14,8 +15,11 @@ if (admin_user()) redirect('index.php');
 const SETUP_FILE = DATA_DIR . '/setup-code.txt';
 
 $hasUser = (bool)db()->query('SELECT COUNT(*) FROM users')->fetchColumn();
-$setupCode = is_file(SETUP_FILE) ? strtoupper(trim((string)file_get_contents(SETUP_FILE))) : '';
-$setupMode = $setupCode !== '' && strlen($setupCode) >= 8;
+$envCode = (string)(getenv('ADMIN_SETUP_CODE') ?: '');
+$setupCode = strtoupper(trim($envCode !== '' ? $envCode : (is_file(SETUP_FILE) ? (string)file_get_contents(SETUP_FILE) : '')));
+$codeHash = hash('sha256', preg_replace('/\s+/', '', $setupCode));
+$setupMode = strlen($setupCode) >= 8 && setting('setup_code_used') !== $codeHash;
+$where = $envCode !== '' || ON_VERCEL ? 'env' : 'file';
 $error = '';
 
 $tooMany = function (): bool {
@@ -48,11 +52,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->exec('DELETE FROM users');
             $pdo->prepare('INSERT INTO users(username, password_hash) VALUES(?, ?)')
                 ->execute([$user, password_hash($pass, PASSWORD_DEFAULT)]);
-            $id = (int)$pdo->lastInsertId();
+            $id = db_last_id($pdo, 'users');
             $pdo->commit();
             $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([client_ip()]);
 
-            $removed = @unlink(SETUP_FILE);
+            set_setting('setup_code_used', $codeHash);   // this code can't be used again
+            $removed = $where === 'env' || @unlink(SETUP_FILE);
             session_regenerate_id(true);
             $_SESSION['admin_id'] = $id;
             $_SESSION['admin_seen'] = time();
@@ -63,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('index.php');
         }
     } elseif ($hasUser) {
-        $st = db()->prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE');
+        $st = db()->prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)');
         $st->execute([$user]);
         $row = $st->fetch();
         if ($row && password_verify($pass, $row['password_hash'])) {
@@ -91,7 +96,12 @@ admin_header($showSetup ? ($hasUser ? 'Reset login' : 'Create account') : 'Log i
     <?php if ($error): ?><div class="flash flash-error"><?= e($error) ?></div><?php endif; ?>
     <?= csrf_field() ?>
 
-    <?php if ($showSetup && !$setupMode): ?>
+    <?php if ($showSetup && !$setupMode && $where === 'env'): ?>
+      <h1>Setup code needed</h1>
+      <p class="muted">For safety, creating the admin account needs a setup code that only the owner of the Vercel project can set.</p>
+      <p class="muted">In Vercel: open the project → <b>Settings → Environment Variables</b> → add <code>ADMIN_SETUP_CODE</code> with a code you make up (at least 8 characters). Then <b>redeploy</b> and reload this page.<?= setting('setup_code_used') ? ' (The previous code has already been used – choose a new one.)' : '' ?></p>
+
+    <?php elseif ($showSetup && !$setupMode): ?>
       <h1>Setup code needed</h1>
       <p class="muted">For safety, creating the admin account needs a setup code from the file <code>data/setup-code.txt</code>, but that file is not on the server yet.</p>
       <p class="muted">Make a plain text file named <code>setup-code.txt</code> containing a code you make up (at least 8 characters), upload it into the <code>data</code> folder with FileZilla, then reload this page.</p>
@@ -102,7 +112,7 @@ admin_header($showSetup ? ($hasUser ? 'Reset login' : 'Create account') : 'Log i
       <p class="muted"><?= $hasUser
           ? 'Choose a new username and password. This replaces the old login.'
           : 'Choose the username and password you will use to manage the website.' ?>
-        Enter the setup code from <code>data/setup-code.txt</code> to confirm it is you.</p>
+        Enter the setup code <?= $where === 'env' ? '(<code>ADMIN_SETUP_CODE</code> in Vercel)' : 'from <code>data/setup-code.txt</code>' ?> to confirm it is you.</p>
       <label class="f"><span>Setup code</span><input name="code" class="setup-code" required autocomplete="off" autocapitalize="characters" spellcheck="false" value="<?= e($_POST['code'] ?? '') ?>" autofocus></label>
       <label class="f"><span>Username</span><input name="username" required autocomplete="username" value="<?= e($_POST['username'] ?? '') ?>"></label>
       <label class="f"><span>Password (at least 10 characters)</span><input type="password" name="password" required autocomplete="new-password" minlength="10"></label>
@@ -119,7 +129,11 @@ admin_header($showSetup ? ($hasUser ? 'Reset login' : 'Create account') : 'Log i
         <p class="small center-text"><a href="login.php?reset=1">Reset login with setup code</a></p>
       <?php else: ?>
         <details class="forgot small"><summary>Forgot your password?</summary>
+          <?php if ($where === 'env'): ?>
+          <p class="muted">In Vercel, set the environment variable <code>ADMIN_SETUP_CODE</code> to a new code (at least 8 characters) and redeploy. Then reload this page and choose “Reset login”.</p>
+          <?php else: ?>
           <p class="muted">Upload a plain text file named <code>setup-code.txt</code> into the <code>data</code> folder on your hosting (via FTP), containing a code of at least 8 characters that you make up. Then reload this page and choose “Reset login”.</p>
+          <?php endif; ?>
         </details>
       <?php endif; ?>
     <?php endif; ?>

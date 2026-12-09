@@ -35,11 +35,11 @@ if (setting('stat_salt_day') !== $today) {
 $hash = substr(hash('sha256', setting('stat_salt') . '|' . client_ip() . '|' . $ua), 0, 32);
 
 $record = function (string $ev) use ($pdo, $today, $hash): void {
-    $ins = $pdo->prepare('INSERT OR IGNORE INTO stats_seen(day, hash, event) VALUES(?, ?, ?)');
+    $ins = $pdo->prepare('INSERT INTO stats_seen(day, hash, event) VALUES(?, ?, ?) ON CONFLICT DO NOTHING');
     $ins->execute([$today, $hash, $ev]);
     $isNew = $ins->rowCount() === 1 ? 1 : 0;
     $pdo->prepare('INSERT INTO stats_daily(day, event, hits, uniques) VALUES(?, ?, 1, ?)
-                   ON CONFLICT(day, event) DO UPDATE SET hits = hits + 1, uniques = uniques + excluded.uniques')
+                   ON CONFLICT(day, event) DO UPDATE SET hits = stats_daily.hits + 1, uniques = stats_daily.uniques + excluded.uniques')
         ->execute([$today, $ev, $isNew]);
 };
 

@@ -52,11 +52,67 @@
       dz.classList.toggle('has-files', n > 0);
     };
     input.addEventListener('change', show);
+    dz.addEventListener('submit', () => { const b = $('#uploadBtn'); b.textContent = 'Uploading…'; });
     ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
     dz.addEventListener('drop', e => { input.files = e.dataTransfer.files; show(); });
-    dz.addEventListener('submit', () => { const b = $('#uploadBtn'); b.disabled = true; b.textContent = 'Uploading…'; });
   }
+
+  /*
+   * Photo uploads: resized in the browser (max 2000px + a small preview version) and sent one
+   * photo per request. Phone photos of 5–10 MB become ~0.5 MB, uploads are faster, and the
+   * server never receives a file that is too big (Vercel accepts at most 4.5 MB per request).
+   */
+  const canResize = 'createImageBitmap' in window && 'fetch' in window;
+  const toJpeg = async (bmp, max, quality) => {
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('resize')), 'image/jpeg', quality));
+  };
+  $$('form[data-upload]').forEach(form => {
+    form.addEventListener('submit', async e => {
+      const submitter = e.submitter;
+      if (submitter && submitter.name === 'action' && submitter.value !== form.querySelector('[name=action]')?.value) return; // e.g. “Remove”
+      const input = form.querySelector('input[type=file]');
+      if (!canResize || !input || !input.files.length) return;
+      e.preventDefault();
+      const files = [...input.files];
+      const btn = form.querySelector('button:not([name=action])') || form.querySelector('button');
+      const label = btn ? btn.textContent : '';
+      const max = +(form.dataset.max || 2000);
+      let errors = 0;
+      if (btn) btn.disabled = true;
+      for (let i = 0; i < files.length; i++) {
+        if (btn) btn.textContent = files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : 'Uploading…';
+        const fd = new FormData(form);
+        fd.delete(input.name);
+        fd.set('ajax', '1');
+        const name = files[i].name.replace(/\.[^.]+$/, '') + '.jpg';
+        try {
+          const bmp = await createImageBitmap(files[i], { imageOrientation: 'from-image' });
+          fd.append(form.dataset.upload, await toJpeg(bmp, max, 0.86), name);
+          if (form.dataset.thumb) fd.append(form.dataset.thumb, await toJpeg(bmp, 700, 0.8), name);
+          bmp.close && bmp.close();
+        } catch (err) {
+          fd.append(form.dataset.upload, files[i]); // let the server try the original
+        }
+        try {
+          const r = await fetch(form.getAttribute('action') || location.href, { method: 'POST', body: fd, credentials: 'same-origin' });
+          if (!r.ok) errors++;
+        } catch (err) { errors++; }
+      }
+      if (errors) alert(errors === files.length ? 'The upload did not work. Check your internet connection and try again.' : `${errors} photo(s) could not be uploaded.`);
+      if (btn) { btn.textContent = label; btn.disabled = false; }
+      const to = form.dataset.done || location.pathname;
+      const [path, hash] = to.split('#');
+      if (location.pathname.endsWith('/' + path) && hash) { location.hash = hash; location.reload(); }
+      else location.href = to;
+    });
+  });
 
   /* Drag-to-reorder (mouse + touch), saved instantly */
   $$('[data-sortable]').forEach(box => {

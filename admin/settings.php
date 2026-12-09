@@ -104,17 +104,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($a === 'backup') {
-        // Written inside data/ (protected) instead of /tmp: shared hosts like Strato may block /tmp
-        $tmp = DATA_DIR . '/backup-' . bin2hex(random_bytes(6)) . '.sqlite';
-        try {
-            db()->exec('VACUUM INTO ' . db()->quote($tmp));
-            header('Content-Type: application/octet-stream');
-            header('Content-Disposition: attachment; filename="mmhairdesign-backup-' . date('Y-m-d') . '.sqlite"');
-            header('Content-Length: ' . filesize($tmp));
-            readfile($tmp);
-        } finally {
-            @unlink($tmp);
+        // All content as one JSON file (works with both SQLite and Postgres)
+        $out = ['site' => 'MM hair design', 'exported' => date('c'), 'schema' => SCHEMA_VERSION, 'tables' => []];
+        foreach (['settings', 'texts', 'categories', 'services', 'gallery', 'hours', 'closures', 'reviews', 'stats_daily'] as $tbl) {
+            $out['tables'][$tbl] = db()->query("SELECT * FROM $tbl")->fetchAll();
         }
+        $out['tables']['settings'] = array_values(array_filter($out['tables']['settings'], fn($r) => !in_array($r['key'], ['stat_salt', 'stat_salt_day'], true)));
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="mmhairdesign-backup-' . date('Y-m-d') . '.json"');
+        echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
 }
@@ -152,12 +150,12 @@ $firstGallery = (string)db()->query('SELECT file FROM gallery WHERE visible = 1 
   <div class="img-slots" id="beforeafter">
     <?php foreach ($imageSlots as $slot => [$label, $hint]):
       $img = setting($slot) ?: ($slot === 'hero_image' ? $firstGallery : ''); ?>
-    <form class="img-slot" method="post" enctype="multipart/form-data">
+    <form class="img-slot" method="post" enctype="multipart/form-data" data-upload="image" data-done="settings.php#images">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="upload_image">
       <input type="hidden" name="slot" value="<?= $slot ?>">
       <b><?= e($label) ?></b>
-      <?php if ($img): ?><img src="../<?= e($img) ?>" alt=""><?php else: ?><div class="img-empty">No photo</div><?php endif; ?>
+      <?php if ($img): ?><img src="<?= e(admin_media($img)) ?>" alt=""><?php else: ?><div class="img-empty">No photo</div><?php endif; ?>
       <small class="muted"><?= e($hint) ?></small>
       <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
       <div class="row-actions">
@@ -178,14 +176,14 @@ $host = parse_url(site_url(), PHP_URL_HOST) ?: 'mmhairdesign.nl';
   <p class="muted">This is how the website looks when someone shares the link on WhatsApp, Facebook, Instagram or in a text message. The title and text come from <a href="texts.php?g=SEO">Texts → SEO</a>.</p>
   <div class="share-wrap">
     <div class="share-card" aria-label="Preview of a shared link">
-      <?php if ($share): ?><img src="<?= e(str_replace(site_url() . '/', '../', $share['url'])) ?>" alt=""><?php else: ?><div class="img-empty">No photo yet</div><?php endif; ?>
+      <?php if ($share): ?><img src="<?= e(admin_media(str_replace(site_url() . '/', '', $share['url']))) ?>" alt=""><?php else: ?><div class="img-empty">No photo yet</div><?php endif; ?>
       <div class="share-body">
         <small><?= e($host) ?></small>
         <b><?= e(t('meta_title', DEFAULT_LANG)) ?></b>
         <span><?= e(t('meta_description', DEFAULT_LANG)) ?></span>
       </div>
     </div>
-    <form method="post" enctype="multipart/form-data" class="share-form">
+    <form method="post" enctype="multipart/form-data" class="share-form" data-upload="image" data-max="2400" data-done="settings.php#preview">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="upload_share">
       <p class="small muted"><?= setting('share_image') ? 'Using your own preview photo.' : 'Automatically made from your top photo (cropped to a wide 1200 × 630 image).' ?> You can choose a different photo – a wide photo works best.</p>
@@ -214,7 +212,7 @@ $host = parse_url(site_url(), PHP_URL_HOST) ?: 'mmhairdesign.nl';
 <form class="card" method="post">
   <?= csrf_field() ?>
   <h2>Backup</h2>
-  <p class="muted">Download a copy of all texts, prices, hours and reviews. Photos are in the <code>uploads</code> folder on your hosting.</p>
+  <p class="muted">Download a copy of all texts, prices, hours and reviews. <?= uses_blob() ? 'Photos are kept in Vercel Blob storage.' : 'Photos are in the <code>uploads</code> folder on your hosting.' ?></p>
   <button class="b" name="action" value="backup">Download backup</button>
 </form>
 <?php admin_footer();

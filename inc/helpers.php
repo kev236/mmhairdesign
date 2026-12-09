@@ -81,7 +81,11 @@ function media_url(?string $path): string
 {
     $path = (string)$path;
     if ($path === '' || preg_match('~^https?://~i', $path)) return $path;
-    if (is_preview() && !is_file(ROOT . '/' . ltrim($path, '/'))) return PREVIEW_MEDIA_BASE . ltrim($path, '/');
+    if (!is_file(ROOT . '/' . ltrim($path, '/'))) {
+        global $CONFIG;
+        $base = is_preview() ? PREVIEW_MEDIA_BASE : (string)($CONFIG['media_fallback'] ?? '');
+        if ($base !== '' && rtrim($base, '/') !== site_url()) return rtrim($base, '/') . '/' . ltrim($path, '/');
+    }
     return $path;
 }
 
@@ -293,20 +297,35 @@ function csrf_check(): void
 
 function client_ip(): string
 {
+    // On Vercel every request comes in through Vercel's proxy, which puts the real visitor address here
+    if (ON_VERCEL && !empty($_SERVER['HTTP_X_REAL_IP'])) return substr((string)$_SERVER['HTTP_X_REAL_IP'], 0, 45);
     return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 }
 
 /* ---------- Flow ---------- */
 
+/** Photo uploads are sent one by one from the browser (admin.js); they get JSON instead of a redirect. */
+function is_ajax(): bool
+{
+    return ($_POST['ajax'] ?? '') === '1';
+}
+
 function redirect(string $url): never
 {
+    if (is_ajax()) {
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => true, 'to' => $url]);
+        exit;
+    }
     header('Location: ' . $url);
     exit;
 }
 
 function flash(string $msg, string $type = 'ok'): void
 {
-    $_SESSION['flash'][] = [$type, $msg];
+    if (!in_array([$type, $msg], $_SESSION['flash'] ?? [], true)) {
+        $_SESSION['flash'][] = [$type, $msg];
+    }
 }
 
 function flashes(): array
@@ -406,7 +425,8 @@ function site_fonts(): array
 
 /**
  * Returns the 1200×630 image used when the website link is shared.
- * Uses the custom share image from Settings, otherwise crops the top photo automatically.
+ * Uses the custom share image from Settings, otherwise crops the top photo automatically
+ * (only on hosting with the GD image library; otherwise the photo itself is used).
  * @return array{url: string, w: int, h: int}|null
  */
 function share_image(): ?array
@@ -417,8 +437,8 @@ function share_image(): ?array
     if ($src === '') return null;
 
     $path = ROOT . '/' . ltrim($src, '/');
-    if (!is_file($path) || !function_exists('imagecreatefromstring')) {
-        return ['url' => abs_url($src), 'w' => 0, 'h' => 0];
+    if (preg_match('~^https?://~i', $src) || !is_file($path) || !function_exists('imagecreatefromstring') || !is_writable(UPLOAD_DIR)) {
+        return ['url' => abs_url(media_url($src)), 'w' => 0, 'h' => 0];
     }
     $name = 'share_' . substr(md5($src . '|' . filemtime($path)), 0, 12) . '.jpg';
     $dest = UPLOAD_DIR . '/' . $name;
@@ -457,13 +477,46 @@ function make_cover_image(string $srcPath, string $dest, int $w, int $h): void
 /* ---------- Images ---------- */
 
 /**
- * Validate an uploaded image, store it resized (max 2000px) plus a 700px thumbnail.
- * Returns [file, thumb] relative to the site root, or throws on failure.
+ * Validate an uploaded image and store it (max $max px) plus a small preview version.
+ * Without the GD library (Vercel), the browser already resized the photo and sends the
+ * preview version as $thumbFile.
+ * Returns [file, thumb] (path or URL), or throws on failure.
  */
-function store_image(array $f, int $max = 2000, int $thumb = 700): array
+function store_image(array $f, int $max = 2000, int $thumb = 700, ?array $thumbFile = null): array
+{
+    $ext = check_image_upload($f);
+    $base = 'img_' . date('Ymd') . '_' . bin2hex(random_bytes(5));
+
+    if (!function_exists('imagecreatefromstring')) {
+        $full = save_image_bytes("$base.$ext", (string)file_get_contents($f['tmp_name']), $ext);
+        $th = '';
+        if ($thumbFile && ($thumbFile['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            try {
+                $text = check_image_upload($thumbFile);
+                $th = save_image_bytes("{$base}_t.$text", (string)file_get_contents($thumbFile['tmp_name']), $text);
+            } catch (Throwable) {
+                $th = '';
+            }
+        }
+        return [$full, $th];
+    }
+
+    $info = getimagesize($f['tmp_name']);
+    $src = imagecreatefromstring(file_get_contents($f['tmp_name']));
+    if (!$src) throw new RuntimeException('Could not read this image.');
+    $src = fix_orientation($src, $f['tmp_name'], $info[2]);
+
+    $full = save_image_bytes("$base.$ext", gd_encode($src, $max, $ext), $ext);
+    $th   = save_image_bytes("{$base}_t.$ext", gd_encode($src, $thumb, $ext), $ext);
+    imagedestroy($src);
+    return [$full, $th];
+}
+
+/** Checks size and type of an uploaded image; returns its extension. */
+function check_image_upload(array $f): string
 {
     if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('Upload failed (code ' . ($f['error'] ?? '?') . ').');
+        throw new RuntimeException(($f['error'] ?? 0) === UPLOAD_ERR_NO_FILE ? 'Choose a photo first.' : 'Upload failed (code ' . ($f['error'] ?? '?') . ').');
     }
     if ($f['size'] > 15 * 1024 * 1024) {
         throw new RuntimeException('File is larger than 15 MB.');
@@ -473,24 +526,7 @@ function store_image(array $f, int $max = 2000, int $thumb = 700): array
     if (!$info || !isset($types[$info[2]])) {
         throw new RuntimeException('Only JPG, PNG or WebP images are allowed.');
     }
-    $ext = $types[$info[2]];
-    if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0775, true);
-    $base = 'img_' . date('Ymd') . '_' . bin2hex(random_bytes(5));
-
-    if (!function_exists('imagecreatefromstring')) {
-        $name = "$base.$ext";
-        move_uploaded_file($f['tmp_name'], UPLOAD_DIR . "/$name");
-        return [UPLOAD_URL . "/$name", ''];
-    }
-
-    $src = imagecreatefromstring(file_get_contents($f['tmp_name']));
-    if (!$src) throw new RuntimeException('Could not read this image.');
-    $src = fix_orientation($src, $f['tmp_name'], $info[2]);
-
-    $full = resize_save($src, $max, UPLOAD_DIR . "/$base.$ext", $ext);
-    $th   = resize_save($src, $thumb, UPLOAD_DIR . "/{$base}_t.$ext", $ext);
-    imagedestroy($src);
-    return [UPLOAD_URL . '/' . basename($full), UPLOAD_URL . '/' . basename($th)];
+    return $types[$info[2]];
 }
 
 function fix_orientation(GdImage $img, string $path, int $type): GdImage
@@ -502,7 +538,8 @@ function fix_orientation(GdImage $img, string $path, int $type): GdImage
     return $deg ? imagerotate($img, $deg, 0) : $img;
 }
 
-function resize_save(GdImage $src, int $max, string $dest, string $ext): string
+/** Resize to fit within $max px and return the encoded file contents. */
+function gd_encode(GdImage $src, int $max, string $ext): string
 {
     $w = imagesx($src); $h = imagesy($src);
     $scale = min(1, $max / max($w, $h));
@@ -513,18 +550,27 @@ function resize_save(GdImage $src, int $max, string $dest, string $ext): string
         imagesavealpha($dst, true);
     }
     imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    ob_start();
     match ($ext) {
-        'jpg'  => imagejpeg($dst, $dest, 84),
-        'png'  => imagepng($dst, $dest, 7),
-        'webp' => imagewebp($dst, $dest, 82),
+        'jpg'  => imagejpeg($dst, null, 84),
+        'png'  => imagepng($dst, null, 7),
+        'webp' => imagewebp($dst, null, 82),
     };
     imagedestroy($dst);
+    return (string)ob_get_clean();
+}
+
+function resize_save(GdImage $src, int $max, string $dest, string $ext): string
+{
+    file_put_contents($dest, gd_encode($src, $max, $ext));
     return $dest;
 }
 
 function delete_upload(string $rel): void
 {
-    if ($rel === '' || !str_starts_with($rel, UPLOAD_URL . '/')) return;
+    if ($rel === '') return;
+    if (is_blob_url($rel)) { blob_delete([$rel]); return; }
+    if (!str_starts_with($rel, UPLOAD_URL . '/')) return;
     $path = ROOT . '/' . $rel;
     if (is_file($path)) @unlink($path);
 }

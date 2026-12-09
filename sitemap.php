@@ -6,9 +6,7 @@ header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: public, max-age=3600');
 
 // "Last changed" = the last time anything was saved in the admin
-global $CONFIG;
-$dbFile = $CONFIG['db_path'];
-$lastmod = date('Y-m-d', is_file($dbFile) ? max(filemtime($dbFile), @filemtime($dbFile . '-wal') ?: 0) : time());
+$lastmod = setting('last_change') ?: date('Y-m-d');
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 ?>

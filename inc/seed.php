@@ -28,11 +28,11 @@ function seed_defaults(PDO $pdo): void
         'accent'            => '#c6a45a',
         'setup_checklist'   => '1',
     ];
-    $st = $pdo->prepare('INSERT OR IGNORE INTO settings(key, value) VALUES(?, ?)');
+    $st = $pdo->prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT DO NOTHING');
     foreach ($settings as $k => $v) $st->execute([$k, $v]);
 
     $schema = require __DIR__ . '/text_schema.php';
-    $st = $pdo->prepare('INSERT OR IGNORE INTO texts(key, lang, value) VALUES(?, ?, ?)');
+    $st = $pdo->prepare('INSERT INTO texts(key, lang, value) VALUES(?, ?, ?) ON CONFLICT DO NOTHING');
     foreach ($schema as $key => [, , , $nl, $en, $pl]) {
         $st->execute([$key, 'nl', $nl]);
         $st->execute([$key, 'en', $en]);
@@ -98,7 +98,7 @@ function seed(PDO $pdo): void
     $insSvc = $pdo->prepare('INSERT INTO services(category_id, sort, name_nl, name_en, name_pl, price) VALUES(?,?,?,?,?,?)');
     foreach ($cats as $i => [$eyebrow, $title, $descr, $services]) {
         $insCat->execute([$i, ...$eyebrow, ...$title, ...$descr]);
-        $cid = (int)$pdo->lastInsertId();
+        $cid = db_last_id($pdo, 'categories');
         foreach ($services as $j => [$name, $price]) {
             $insSvc->execute([$cid, $j, ...$name, $price]);
         }
@@ -119,7 +119,7 @@ function seed(PDO $pdo): void
     }
 
     // ---------- Opening hours (placeholder – check under Admin → Opening hours) ----------
-    $st = $pdo->prepare('INSERT OR IGNORE INTO hours(day, open, close, closed) VALUES(?,?,?,?)');
+    $st = $pdo->prepare('INSERT INTO hours(day, open, close, closed) VALUES(?,?,?,?) ON CONFLICT DO NOTHING');
     $hours = [1 => ['09:00', '17:00', 1], 2 => ['09:00', '18:00', 0], 3 => ['09:00', '18:00', 0],
               4 => ['09:00', '20:00', 0], 5 => ['09:00', '18:00', 0], 6 => ['09:00', '16:00', 0], 7 => ['10:00', '16:00', 1]];
     foreach ($hours as $d => [$o, $c, $x]) $st->execute([$d, $o, $c, $x]);

@@ -23,9 +23,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($files['name'] as $i => $nm) {
                 if ($files['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
                 try {
+                    $tf = $_FILES['thumbs'] ?? null;
                     [$file, $thumb] = store_image([
                         'name' => $nm, 'tmp_name' => $files['tmp_name'][$i], 'error' => $files['error'][$i], 'size' => $files['size'][$i],
-                    ]);
+                    ], 2000, 700, isset($tf['tmp_name'][$i]) ? [
+                        'name' => $tf['name'][$i], 'tmp_name' => $tf['tmp_name'][$i], 'error' => $tf['error'][$i], 'size' => $tf['size'][$i],
+                    ] : null);
                     $ins->execute([$file, $thumb, setting('salon_name', 'MM hair design'), --$sort]); // newest first
                     $ok++;
                 } catch (Throwable $ex) {
@@ -33,7 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-        if ($ok) flash("$ok photo" . ($ok > 1 ? 's' : '') . ' added to the top of the gallery.');
+        if ($ok && is_ajax()) $_SESSION['uploaded'] = ($_SESSION['uploaded'] ?? 0) + $ok;
+        elseif ($ok) flash("$ok photo" . ($ok > 1 ? 's' : '') . ' added to the top of the gallery.');
         foreach ($errors as $er) flash($er, 'error');
         if (!$ok && !$errors) flash('Choose one or more photos first.', 'warn');
         redirect('gallery.php');
@@ -94,6 +98,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+if (!empty($_SESSION['uploaded'])) {
+    $n = (int)$_SESSION['uploaded'];
+    unset($_SESSION['uploaded']);
+    flash("$n photo" . ($n > 1 ? 's' : '') . ' added to the top of the gallery.');
+}
+
 $items = db()->query('SELECT * FROM gallery ORDER BY sort, id')->fetchAll();
 $missingThumbs = count(array_filter($items, fn($g) => $g['thumb'] === '' && is_file(ROOT . '/' . $g['file'])));
 $roles = [setting('hero_image') => 'Top photo', setting('about_image') => 'About photo', setting('before_image') => 'Before', setting('after_image') => 'After'];
@@ -107,7 +117,10 @@ admin_header('Gallery', 'gallery');
   </div>
 </header>
 
-<form class="card dropzone" method="post" enctype="multipart/form-data" id="uploadForm">
+<?php if (!storage_ready()): ?>
+<div class="card notice"><p><b>Photo uploads are not connected yet.</b> In Vercel, open this project → Storage → create a <b>Blob</b> store (public) and connect it, then redeploy. Everything else already works.</p></div>
+<?php endif; ?>
+<form class="card dropzone" method="post" enctype="multipart/form-data" id="uploadForm" data-upload="photos[]" data-thumb="thumbs[]" data-done="gallery.php">
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="upload">
   <label class="dz-inner">
@@ -134,7 +147,7 @@ admin_header('Gallery', 'gallery');
   <?php foreach ($items as $g): ?>
   <article class="g-card <?= $g['visible'] ? '' : 'is-off' ?>" id="g<?= $g['id'] ?>" data-id="<?= $g['id'] ?>">
     <div class="g-img">
-      <img src="../<?= e($g['thumb'] ?: $g['file']) ?>" alt="" loading="lazy">
+      <img src="<?= e(admin_media($g['thumb'] ?: $g['file'])) ?>" alt="" loading="lazy">
       <span class="handle" title="Drag to reorder">⠿</span>
       <div class="g-flags">
         <?php foreach ($roles as $file => $role): if ($file !== '' && $file === $g['file']): ?><span class="badge b-confirmed"><?= $role ?></span><?php endif; endforeach; ?>
@@ -156,7 +169,7 @@ admin_header('Gallery', 'gallery');
             <button name="action" value="set_about">Use as “About” photo</button>
             <button name="action" value="set_before">Use as “before” photo</button>
             <button name="action" value="set_after">Use as “after” photo</button>
-            <a href="../<?= e($g['file']) ?>" target="_blank" rel="noopener">Open full size ↗</a>
+            <a href="<?= e(admin_media($g['file'])) ?>" target="_blank" rel="noopener">Open full size ↗</a>
             <button name="action" value="delete" class="danger" data-confirm="Delete this photo permanently?">Delete photo</button>
           </div>
         </details>
