@@ -190,14 +190,17 @@ function format_date(string $ymd, ?string $lang = null): string
     return day_name((int)date('N', $ts), $lang) . ' ' . date('j', $ts) . ' ' . $m . ' ' . date('Y', $ts);
 }
 
-/** Lowest numeric price in a list of services, formatted like "€ 45" – or '' when none is set. */
+/**
+ * "From" price for a category card: the (lowest) price of the first treatment that has a price,
+ * e.g. "Knippen €35–50" → "€ 35". Small extras further down the list (fringe, beard…) don't count.
+ */
 function lowest_price(array $services): string
 {
     $min = null;
     foreach ($services as $s) {
         if (preg_match('/(\d+(?:[.,]\d{1,2})?)/', (string)$s['price'], $m)) {
             $v = (float)str_replace(',', '.', $m[1]);
-            if ($v > 0 && ($min === null || $v < $min)) $min = $v;
+            if ($v > 0) { $min = $v; break; }
         }
     }
     if ($min === null) return '';

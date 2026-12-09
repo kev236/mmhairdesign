@@ -89,7 +89,7 @@ admin_header('Services & prices', 'services');
 <header class="page-head">
   <div>
     <h1>Services & prices</h1>
-    <p class="muted">Leave a price empty to show “On request”. Write prices the way you want them shown, e.g. <code>€ 45</code> or <code>vanaf € 85</code>. The cards on the website show the lowest price of each category (“From € 45”). Drag <span class="handle-demo">⠿</span> to change the order.</p>
+    <p class="muted">Leave a price empty to show “On request”. Write prices the way you want them shown, e.g. <code>€ 45</code> or <code>vanaf € 85</code>. The cards on the website show the price of the first treatment in each category as “From € …” – so keep the main treatment (e.g. Knippen) at the top. Drag <span class="handle-demo">⠿</span> to change the order.</p>
   </div>
   <button class="b" data-open="#newCat">+ New category</button>
 </header>

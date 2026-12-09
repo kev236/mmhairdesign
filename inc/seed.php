@@ -47,33 +47,42 @@ function seed(PDO $pdo): void
     seed_defaults($pdo);
 
     // ---------- Service categories & treatments ----------
-    // Prices are intentionally empty ("On request") – fill them in under Admin → Services.
+    // Treatments and prices taken from the old mmhairdesign.nl (window.MM_SERVICES, December 2026).
+    // Each treatment: [[nl, en, pl], price]
     $cats = [
         [
-            ['Haar & beauty', 'Hair & beauty', 'Włosy i beauty'],
+            ['Haar & verzorging', 'Hair & care', 'Włosy i pielęgnacja'],
             ['Voor Haar', 'For Her', 'Dla Niej'],
             ['Kleuring, styling, behandelingen en afwerking.', 'Colouring, styling, treatments and finishing.', 'Koloryzacja, stylizacja, zabiegi i wykończenie.'],
             [
-                ['Knippen & föhnen', 'Haircut & blow-dry', 'Strzyżenie i modelowanie'],
-                ['Wassen & föhnen', 'Wash & blow-dry', 'Mycie i modelowanie'],
-                ['Uitgroei kleuren', 'Root colour', 'Koloryzacja odrostów'],
-                ['Klassieke kleuring', 'Classic colouring', 'Koloryzacja klasyczna'],
-                ['Meerkleurige kleuring (balayage, highlights)', 'Multi-tone colouring (balayage, highlights)', 'Koloryzacja wielotonowa (balayage, pasemka)'],
-                ['Ontkleuring', 'Bleaching', 'Dekoloryzacja'],
-                ['Transformatie – incl. persoonlijk advies', 'Transformation – incl. personal consultation', 'Metamorfoza – z indywidualną konsultacją'],
-                ['Verzorgings- & herstelbehandeling', 'Hair care & regeneration treatment', 'Zabieg pielęgnacyjny i regenerujący'],
-                ['Opsteken / feestkapsel', 'Updo / occasion styling', 'Upięcie / fryzura okolicznościowa'],
+                [['Knippen', 'Haircut', 'Strzyżenie'], '€35–50'],
+                [['Pony', 'Fringe', 'Grzywka'], '€10'],
+                [['Achterkant bijwerken', 'Back trim', 'Podcięcie tyłu'], '€18'],
+                [['Klassieke kleuring', 'Classic colouring', 'Koloryzacja klasyczna'], '€90–140'],
+                [['Egale kleur (highlights)', 'Solid colour (highlights)', 'Kolor jednolity (refleksy)'], '€120–150'],
+                [['Egale kleur (highlights, volledig blond + toner)', 'Solid colour (highlights, full blonde + toner)', 'Kolor jednolity (refleksy, blond globalny + toner)'], '€110–150'],
+                [['Balayage / ombre / sombre', 'Balayage / ombre / sombre', 'Balayage / ombre / sombre'], '€120–180'],
+                [['Air touch', 'Air touch', 'Air touch'], '€160–250'],
+                [['Ontkleuren + kleur', 'Bleaching + colour', 'Dekoloryzacja + kolor'], '€125–240'],
+                [['Metamorfose', 'Makeover', 'Metamorfoza'], '€200–280'],
+                [['Tonen', 'Toning', 'Tonowanie'], '€60–70'],
+                [['Permanent', 'Perm', 'Trwała ondulacja'], '€100–200'],
+                [['Ampul (lamellair water)', 'Ampoule (lamellar water)', 'Ampułka (woda lamelarna)'], '€10'],
+                [['Plex-herstel', 'Plex treatment', 'Zabieg regenerujący Plex'], '€50–60'],
+                [['Haarlaminatie', 'Hair lamination', 'Laminacja włosów'], '€60–80'],
+                [['Botox-behandeling', 'Hair botox', 'Botoks na włosy'], '€110–160'],
+                [['Keratine stijlen', 'Keratin straightening', 'Keratynowe prostowanie'], '€100–160'],
             ],
         ],
         [
             ['Precieze kniptechnieken', 'Precision cuts', 'Precyzyjne cięcia'],
             ['Voor Hem', 'For Him', 'Dla Niego'],
-            ['Knippen, fades, grooming en styling.', 'Haircuts, fades, grooming and styling.', 'Strzyżenie, fade, grooming i stylizacja.'],
+            ['Knippen, baard, cover en styling.', 'Haircuts, beard, cover and styling.', 'Strzyżenie, broda, cover i stylizacja.'],
             [
-                ['Knippen heren', "Men's haircut", 'Strzyżenie męskie'],
-                ['Fade', 'Fade', 'Fade'],
-                ['Baard trimmen', 'Beard trim', 'Trymowanie brody'],
-                ['Knippen + baard', 'Haircut + beard', 'Strzyżenie + broda'],
+                [['Knippen', 'Haircut', 'Strzyżenie'], '€18'],
+                [['Baard', 'Beard', 'Broda'], '€10'],
+                [['Cover (grijs camoufleren)', 'Cover (grey blending)', 'Cover (tuszowanie siwizny)'], '€25'],
+                [['Cover + knippen', 'Cover + haircut', 'Cover + strzyżenie'], '€40'],
             ],
         ],
         [
@@ -81,18 +90,17 @@ function seed(PDO $pdo): void
             ['Kinderen', 'Children', 'Dzieci'],
             ['Comfortabele, vriendelijke en kindgerichte knipbeurten.', 'Comfortable, friendly and child-appropriate haircuts.', 'Komfortowe, przyjazne i dostosowane do dzieci strzyżenie.'],
             [
-                ['Knippen meisjes t/m 12 jaar', "Girls' haircut (up to 12)", 'Strzyżenie dziewczynek (do 12 lat)'],
-                ['Knippen jongens t/m 12 jaar', "Boys' haircut (up to 12)", 'Strzyżenie chłopców (do 12 lat)'],
+                [['Knippen (t/m 12 jaar)', 'Haircut (up to 12)', 'Strzyżenie (do 12 lat)'], '€15'],
             ],
         ],
     ];
     $insCat = $pdo->prepare('INSERT INTO categories(sort, eyebrow_nl, eyebrow_en, eyebrow_pl, title_nl, title_en, title_pl, descr_nl, descr_en, descr_pl) VALUES(?,?,?,?,?,?,?,?,?,?)');
-    $insSvc = $pdo->prepare('INSERT INTO services(category_id, sort, name_nl, name_en, name_pl) VALUES(?,?,?,?,?)');
+    $insSvc = $pdo->prepare('INSERT INTO services(category_id, sort, name_nl, name_en, name_pl, price) VALUES(?,?,?,?,?,?)');
     foreach ($cats as $i => [$eyebrow, $title, $descr, $services]) {
         $insCat->execute([$i, ...$eyebrow, ...$title, ...$descr]);
         $cid = (int)$pdo->lastInsertId();
-        foreach ($services as $j => $name) {
-            $insSvc->execute([$cid, $j, ...$name]);
+        foreach ($services as $j => [$name, $price]) {
+            $insSvc->execute([$cid, $j, ...$name, $price]);
         }
     }
 

@@ -28,8 +28,8 @@ return [
     // ---------- Hero ----------
     'hero_eyebrow'  => ['Hero (top of page)', 'Small line above title', 'line', 'Kapsalon · Oosterhout', 'Hair salon · Oosterhout', 'Salon fryzjerski · Oosterhout'],
     'hero_title'    => ['Hero (top of page)', 'Main title (each line on a new line; the last line is shown in gold)', 'area',
-        "Jouw haar.\nJouw verhaal.\nMijn vak.",
-        "Your hair.\nYour story.\nMy craft.",
+        "Jouw haar.\nMijn vak.",
+        "Your hair.\nMy craft.",
         "Twoje włosy.\nMoja pasja."],
     'hero_subtitle' => ['Hero (top of page)', 'Subtitle', 'area',
         'Professionele haarbehandelingen afgestemd op jouw persoonlijkheid.',
